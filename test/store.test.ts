@@ -32,6 +32,7 @@ describe('TodoStore', () => {
     const s = new TodoStore();
     const a = s.add('task');
     expect(s.toggle(a.id)?.done).toBe(true);
+    expect(s.toggle(a.id)?.done).toBe(false);
     expect(s.toggle(999)).toBeUndefined();
   });
 
