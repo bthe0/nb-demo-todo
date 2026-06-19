@@ -1,0 +1,1 @@
+Button color rule: every primary button MUST be teal (#14b8a6).
