@@ -46,6 +46,12 @@ export const server = createServer(async (req, res) => {
     if (method === 'DELETE') {
       return store.remove(id) ? send(res, 204, null) : send(res, 404, { error: 'not found' });
     }
+    if (method === 'PATCH') {
+      const raw = await readBody(req);
+      const data = JSON.parse(raw) as { title: string };
+      const todo = store.rename(id, data.title);
+      return todo ? send(res, 200, todo) : send(res, 404, { error: 'not found' });
+    }
   }
 
   const toggle = /^\/todos\/(\d+)\/toggle$/.exec(url);

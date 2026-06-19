@@ -34,4 +34,17 @@ describe('TodoStore', () => {
     expect(s.toggle(a.id)?.done).toBe(true);
     expect(s.toggle(999)).toBeUndefined();
   });
+
+  it('renames a todo', () => {
+    const s = new TodoStore();
+    const a = s.add('old title');
+    const renamed = s.rename(a.id, 'new title');
+    expect(renamed?.title).toBe('new title');
+    expect(s.get(a.id)?.title).toBe('new title');
+  });
+
+  it('returns undefined when renaming a missing id', () => {
+    const s = new TodoStore();
+    expect(s.rename(999, 'whatever')).toBeUndefined();
+  });
 });
