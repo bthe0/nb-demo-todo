@@ -48,4 +48,21 @@ describe('TodoStore', () => {
     const s = new TodoStore();
     expect(s.rename(999, 'whatever')).toBeUndefined();
   });
+
+  it('reports stats for an empty store', () => {
+    const s = new TodoStore();
+    expect(s.stats()).toEqual({ total: 0, done: 0, pending: 0 });
+  });
+
+  it('reports stats reflecting adds and toggles', () => {
+    const s = new TodoStore();
+    const a = s.add('one');
+    s.add('two');
+    s.add('three');
+    expect(s.stats()).toEqual({ total: 3, done: 0, pending: 3 });
+    s.toggle(a.id);
+    expect(s.stats()).toEqual({ total: 3, done: 1, pending: 2 });
+    s.toggle(a.id);
+    expect(s.stats()).toEqual({ total: 3, done: 0, pending: 3 });
+  });
 });

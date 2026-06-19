@@ -40,4 +40,13 @@ export class TodoStore {
     todo.title = title;
     return todo;
   }
+
+  stats(): { total: number; done: number; pending: number } {
+    let done = 0;
+    for (const todo of this.items.values()) {
+      if (todo.done) done++;
+    }
+    const total = this.items.size;
+    return { total, done, pending: total - done };
+  }
 }

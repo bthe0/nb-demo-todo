@@ -98,6 +98,27 @@ describe('todo HTTP api', () => {
     expect(res.status).toBe(400);
   });
 
+  it('GET /todos/stats returns counts', async () => {
+    const titles = ['a', 'b', 'c'];
+    const ids: number[] = [];
+    for (const title of titles) {
+      const res = await fetch(`${baseUrl}/todos`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ title }),
+      });
+      const body: unknown = await res.json();
+      if (!isTodoBody(body)) throw new Error('unexpected body shape');
+      ids.push(body.id);
+    }
+    await fetch(`${baseUrl}/todos/${ids[0]}/toggle`, { method: 'POST' });
+
+    const res = await fetch(`${baseUrl}/todos/stats`);
+    expect(res.status).toBe(200);
+    const body: unknown = await res.json();
+    expect(body).toEqual({ total: 3, done: 1, pending: 2 });
+  });
+
   it('DELETE /todos/:id returns 204 with an empty body', async () => {
     const created = await fetch(`${baseUrl}/todos`, {
       method: 'POST',
