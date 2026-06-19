@@ -48,4 +48,12 @@ describe('TodoStore', () => {
     const s = new TodoStore();
     expect(s.rename(999, 'whatever')).toBeUndefined();
   });
+
+  it('clears all todos', () => {
+    const s = new TodoStore();
+    s.add('task 1');
+    s.add('task 2');
+    s.clear();
+    expect(s.list()).toHaveLength(0);
+  });
 });

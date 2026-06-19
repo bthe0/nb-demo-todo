@@ -40,4 +40,8 @@ export class TodoStore {
     todo.title = title;
     return todo;
   }
+
+  clear(): void {
+    this.items.clear();
+  }
 }
