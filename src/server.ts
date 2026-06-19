@@ -85,6 +85,10 @@ export const server = createServer(async (req, res) => {
     return send(res, 200, store.list());
   }
 
+  if (method === 'GET' && url === '/todos/stats') {
+    return send(res, 200, store.stats());
+  }
+
   if (method === 'POST' && url === '/todos') {
     const raw = await readBodyOr413(req, res);
     if (raw === null) return;
