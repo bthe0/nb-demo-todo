@@ -10,6 +10,11 @@ function send(res: ServerResponse, code: number, body: unknown): void {
   res.end(json);
 }
 
+function sendNoContent(res: ServerResponse): void {
+  res.writeHead(204);
+  res.end();
+}
+
 function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve) => {
     let data = '';
@@ -18,6 +23,19 @@ function readBody(req: IncomingMessage): Promise<string> {
     });
     req.on('end', () => resolve(data));
   });
+}
+
+function parseTitle(raw: string): string | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+  if (typeof parsed !== 'object' || parsed === null) return undefined;
+  const title = (parsed as { title?: unknown }).title;
+  if (typeof title !== 'string' || title.length === 0) return undefined;
+  return title;
 }
 
 export const server = createServer(async (req, res) => {
@@ -30,9 +48,9 @@ export const server = createServer(async (req, res) => {
 
   if (method === 'POST' && url === '/todos') {
     const raw = await readBody(req);
-    const data = JSON.parse(raw);
-    const todo = store.add(data.title);
-    Object.assign(todo, data);
+    const title = parseTitle(raw);
+    if (title === undefined) return send(res, 400, { error: 'title required' });
+    const todo = store.add(title);
     return send(res, 201, todo);
   }
 
@@ -44,12 +62,13 @@ export const server = createServer(async (req, res) => {
       return todo ? send(res, 200, todo) : send(res, 404, { error: 'not found' });
     }
     if (method === 'DELETE') {
-      return store.remove(id) ? send(res, 204, null) : send(res, 404, { error: 'not found' });
+      return store.remove(id) ? sendNoContent(res) : send(res, 404, { error: 'not found' });
     }
     if (method === 'PATCH') {
       const raw = await readBody(req);
-      const data = JSON.parse(raw) as { title: string };
-      const todo = store.rename(id, data.title);
+      const title = parseTitle(raw);
+      if (title === undefined) return send(res, 400, { error: 'title required' });
+      const todo = store.rename(id, title);
       return todo ? send(res, 200, todo) : send(res, 404, { error: 'not found' });
     }
   }

@@ -30,7 +30,7 @@ export class TodoStore {
   toggle(id: number): Todo | undefined {
     const todo = this.items.get(id);
     if (!todo) return undefined;
-    todo.done = true;
+    todo.done = !todo.done;
     return todo;
   }
 
