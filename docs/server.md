@@ -38,3 +38,15 @@ HTTP server in `src/server.ts` handles the todo REST API. Request processing enf
 4. Returns `string` on success, `undefined` on any validation failure.
 
 Endpoints return HTTP 400 with `{ error: 'title required' }` if parseTitle returns undefined.
+
+## PATCH /todos/:id — Rename Todo
+
+**Request:**
+- Path: `/todos/:id` (integer id)
+- Body: `{ title: string }` — non-empty, max 1024 chars
+
+**Responses:**
+- `200 OK` + updated Todo (id and done preserved, title mutated in-place)
+- `404 {"error":"not found"}` if id does not exist
+- `400 {"error":"title required"}` if title is missing, empty, or exceeds 1024 chars
+- `413 {"error":"payload too large"}` if request body exceeds 64 KB

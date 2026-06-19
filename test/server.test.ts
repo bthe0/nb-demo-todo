@@ -112,4 +112,37 @@ describe('todo HTTP api', () => {
     const text = await res.text();
     expect(text).toBe('');
   });
+
+  it('PATCH /todos/:id renames a todo and returns 200 with the updated todo', async () => {
+    const created = await fetch(`${baseUrl}/todos`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'old name' }),
+    });
+    const createdBody: unknown = await created.json();
+    if (!isTodoBody(createdBody)) throw new Error('unexpected body shape');
+
+    const res = await fetch(`${baseUrl}/todos/${createdBody.id}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'new name' }),
+    });
+    expect(res.status).toBe(200);
+    const body: unknown = await res.json();
+    if (!isTodoBody(body)) throw new Error('unexpected body shape');
+    expect(body.id).toBe(createdBody.id);
+    expect(body.title).toBe('new name');
+    expect(body.done).toBe(false);
+  });
+
+  it('PATCH /todos/:id for a missing id returns 404 {"error":"not found"}', async () => {
+    const res = await fetch(`${baseUrl}/todos/9999`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'whatever' }),
+    });
+    expect(res.status).toBe(404);
+    const body: unknown = await res.json();
+    expect(body).toEqual({ error: 'not found' });
+  });
 });
