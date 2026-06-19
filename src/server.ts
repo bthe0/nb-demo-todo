@@ -4,6 +4,11 @@ import { TodoStore } from './store';
 
 export const store = new TodoStore();
 
+const MAX_BODY_BYTES = 64 * 1024;
+const MAX_TITLE_LENGTH = 1024;
+
+type ReadBodyResult = { ok: true; data: string } | { ok: false; reason: 'too_large' };
+
 function send(res: ServerResponse, code: number, body: unknown): void {
   const json = JSON.stringify(body);
   res.writeHead(code, { 'content-type': 'application/json' });
@@ -15,14 +20,47 @@ function sendNoContent(res: ServerResponse): void {
   res.end();
 }
 
-function readBody(req: IncomingMessage): Promise<string> {
+function readBody(req: IncomingMessage): Promise<ReadBodyResult> {
   return new Promise((resolve) => {
-    let data = '';
+    const chunks: Buffer[] = [];
+    let total = 0;
+    let settled = false;
+    const finish = (result: ReadBodyResult): void => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
     req.on('data', (chunk: Buffer) => {
-      data += chunk;
+      if (settled) return;
+      total += chunk.length;
+      if (total > MAX_BODY_BYTES) {
+        req.destroy();
+        finish({ ok: false, reason: 'too_large' });
+        return;
+      }
+      chunks.push(chunk);
     });
-    req.on('end', () => resolve(data));
+    req.on('end', () => finish({ ok: true, data: Buffer.concat(chunks).toString('utf8') }));
+    req.on('error', () => finish({ ok: false, reason: 'too_large' }));
   });
+}
+
+async function readBodyOr413(req: IncomingMessage, res: ServerResponse): Promise<string | null> {
+  const lenHeader = req.headers['content-length'];
+  if (typeof lenHeader === 'string') {
+    const len = Number(lenHeader);
+    if (Number.isFinite(len) && len > MAX_BODY_BYTES) {
+      send(res, 413, { error: 'payload too large' });
+      req.destroy();
+      return null;
+    }
+  }
+  const result = await readBody(req);
+  if (!result.ok) {
+    if (!res.headersSent) send(res, 413, { error: 'payload too large' });
+    return null;
+  }
+  return result.data;
 }
 
 function parseTitle(raw: string): string | undefined {
@@ -35,6 +73,7 @@ function parseTitle(raw: string): string | undefined {
   if (typeof parsed !== 'object' || parsed === null) return undefined;
   const title = (parsed as { title?: unknown }).title;
   if (typeof title !== 'string' || title.length === 0) return undefined;
+  if (title.length > MAX_TITLE_LENGTH) return undefined;
   return title;
 }
 
@@ -47,7 +86,8 @@ export const server = createServer(async (req, res) => {
   }
 
   if (method === 'POST' && url === '/todos') {
-    const raw = await readBody(req);
+    const raw = await readBodyOr413(req, res);
+    if (raw === null) return;
     const title = parseTitle(raw);
     if (title === undefined) return send(res, 400, { error: 'title required' });
     const todo = store.add(title);
@@ -65,7 +105,8 @@ export const server = createServer(async (req, res) => {
       return store.remove(id) ? sendNoContent(res) : send(res, 404, { error: 'not found' });
     }
     if (method === 'PATCH') {
-      const raw = await readBody(req);
+      const raw = await readBodyOr413(req, res);
+      if (raw === null) return;
       const title = parseTitle(raw);
       if (title === undefined) return send(res, 400, { error: 'title required' });
       const todo = store.rename(id, title);

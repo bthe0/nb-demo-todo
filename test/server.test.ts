@@ -78,6 +78,26 @@ describe('todo HTTP api', () => {
     expect(secondBody.done).toBe(false);
   });
 
+  it('POST /todos with oversize body returns 413', async () => {
+    const big = 'x'.repeat(70 * 1024);
+    const res = await fetch(`${baseUrl}/todos`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: big }),
+    });
+    expect(res.status).toBe(413);
+  });
+
+  it('POST /todos with oversize title returns 400', async () => {
+    const title = 'y'.repeat(1025);
+    const res = await fetch(`${baseUrl}/todos`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title }),
+    });
+    expect(res.status).toBe(400);
+  });
+
   it('DELETE /todos/:id returns 204 with an empty body', async () => {
     const created = await fetch(`${baseUrl}/todos`, {
       method: 'POST',
