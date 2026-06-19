@@ -33,4 +33,11 @@ export class TodoStore {
     todo.done = true;
     return todo;
   }
+
+  rename(id: number, title: string): Todo | undefined {
+    const todo = this.items.get(id);
+    if (!todo) return undefined;
+    todo.title = title;
+    return todo;
+  }
 }
