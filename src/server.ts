@@ -72,9 +72,11 @@ function parseTitle(raw: string): string | undefined {
   }
   if (typeof parsed !== 'object' || parsed === null) return undefined;
   const title = (parsed as { title?: unknown }).title;
-  if (typeof title !== 'string' || title.length === 0) return undefined;
-  if (title.length > MAX_TITLE_LENGTH) return undefined;
-  return title;
+  if (typeof title !== 'string') return undefined;
+  const trimmed = title.trim();
+  if (trimmed.length === 0) return undefined;
+  if (trimmed.length > MAX_TITLE_LENGTH) return undefined;
+  return trimmed;
 }
 
 export const server = createServer(async (req, res) => {

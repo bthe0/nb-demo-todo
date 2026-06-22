@@ -119,6 +119,25 @@ describe('todo HTTP api', () => {
     expect(body).toEqual({ total: 3, done: 1, pending: 2 });
   });
 
+  it('POST /todos trims whitespace and rejects whitespace-only titles', async () => {
+    const ok = await fetch(`${baseUrl}/todos`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: '  hello  ' }),
+    });
+    expect(ok.status).toBe(201);
+    const okBody: unknown = await ok.json();
+    if (!isTodoBody(okBody)) throw new Error('unexpected body shape');
+    expect(okBody.title).toBe('hello');
+
+    const bad = await fetch(`${baseUrl}/todos`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: '   ' }),
+    });
+    expect(bad.status).toBe(400);
+  });
+
   it('DELETE /todos/:id returns 204 with an empty body', async () => {
     const created = await fetch(`${baseUrl}/todos`, {
       method: 'POST',
