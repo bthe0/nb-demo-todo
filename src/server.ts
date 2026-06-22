@@ -77,6 +77,12 @@ function parseTitle(raw: string): string | undefined {
   return title;
 }
 
+/**
+ * HTTP request handler for the in-memory todos REST API.
+ * Dispatches by method + URL across GET/POST/PATCH/DELETE on
+ * /todos, /todos/:id, /todos/:id/toggle, and /todos/stats.
+ * All responses are JSON (except 204 No Content on DELETE).
+ */
 export const server = createServer(async (req, res) => {
   const url = req.url ?? '/';
   const method = req.method ?? 'GET';
