@@ -18,3 +18,4 @@ npm test         # vitest
 - `GET    /todos/:id` — fetch one
 - `DELETE /todos/:id` — remove
 - `POST   /todos/:id/toggle` — mark done
+
