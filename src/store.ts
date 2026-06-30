@@ -1,7 +1,16 @@
+export type Priority = 'low' | 'medium' | 'high';
+
+export const PRIORITIES: readonly Priority[] = ['low', 'medium', 'high'];
+
+export function isPriority(value: unknown): value is Priority {
+  return value === 'low' || value === 'medium' || value === 'high';
+}
+
 export interface Todo {
   id: number;
   title: string;
   done: boolean;
+  priority: Priority;
 }
 
 /** In-memory todo store. Single-process; not persisted. */
@@ -9,8 +18,8 @@ export class TodoStore {
   private items = new Map<number, Todo>();
   private seq = 1;
 
-  add(title: string): Todo {
-    const todo: Todo = { id: this.seq++, title, done: false };
+  add(title: string, priority: Priority = 'medium'): Todo {
+    const todo: Todo = { id: this.seq++, title, done: false, priority };
     this.items.set(todo.id, todo);
     return todo;
   }
@@ -38,6 +47,13 @@ export class TodoStore {
     const todo = this.items.get(id);
     if (!todo) return undefined;
     todo.title = title;
+    return todo;
+  }
+
+  setPriority(id: number, priority: Priority): Todo | undefined {
+    const todo = this.items.get(id);
+    if (!todo) return undefined;
+    todo.priority = priority;
     return todo;
   }
 

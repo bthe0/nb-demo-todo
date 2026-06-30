@@ -49,6 +49,32 @@ describe('TodoStore', () => {
     expect(s.rename(999, 'whatever')).toBeUndefined();
   });
 
+  it('defaults new todos to medium priority', () => {
+    const s = new TodoStore();
+    const a = s.add('task');
+    expect(a.priority).toBe('medium');
+    expect(s.get(a.id)?.priority).toBe('medium');
+  });
+
+  it('accepts an explicit priority on add', () => {
+    const s = new TodoStore();
+    const a = s.add('urgent', 'high');
+    expect(a.priority).toBe('high');
+  });
+
+  it('setPriority updates and returns the todo', () => {
+    const s = new TodoStore();
+    const a = s.add('task');
+    const updated = s.setPriority(a.id, 'low');
+    expect(updated?.priority).toBe('low');
+    expect(s.get(a.id)?.priority).toBe('low');
+  });
+
+  it('setPriority returns undefined for unknown id', () => {
+    const s = new TodoStore();
+    expect(s.setPriority(999, 'high')).toBeUndefined();
+  });
+
   it('reports stats for an empty store', () => {
     const s = new TodoStore();
     expect(s.stats()).toEqual({ total: 0, done: 0, pending: 0 });

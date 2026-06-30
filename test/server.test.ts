@@ -119,6 +119,53 @@ describe('todo HTTP api', () => {
     expect(body).toEqual({ total: 3, done: 1, pending: 2 });
   });
 
+  it('PATCH /todos/:id/priority updates priority and returns the todo', async () => {
+    const created = await fetch(`${baseUrl}/todos`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'prio' }),
+    });
+    const createdBody: unknown = await created.json();
+    if (!isTodoBody(createdBody)) throw new Error('unexpected body shape');
+
+    const res = await fetch(`${baseUrl}/todos/${createdBody.id}/priority`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ priority: 'high' }),
+    });
+    expect(res.status).toBe(200);
+    const body: unknown = await res.json();
+    if (!isTodoBody(body)) throw new Error('unexpected body shape');
+    expect((body as TodoBody & { priority: string }).priority).toBe('high');
+    expect(body.id).toBe(createdBody.id);
+  });
+
+  it('PATCH /todos/:id/priority with invalid value returns 400', async () => {
+    const created = await fetch(`${baseUrl}/todos`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'prio' }),
+    });
+    const createdBody: unknown = await created.json();
+    if (!isTodoBody(createdBody)) throw new Error('unexpected body shape');
+
+    const res = await fetch(`${baseUrl}/todos/${createdBody.id}/priority`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ priority: 'urgent' }),
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it('PATCH /todos/:id/priority with unknown id returns 404', async () => {
+    const res = await fetch(`${baseUrl}/todos/9999/priority`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ priority: 'low' }),
+    });
+    expect(res.status).toBe(404);
+  });
+
   it('DELETE /todos/:id returns 204 with an empty body', async () => {
     const created = await fetch(`${baseUrl}/todos`, {
       method: 'POST',
