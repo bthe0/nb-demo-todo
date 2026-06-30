@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 
-import { TodoStore } from './store';
+import { TodoStore, type Priority } from './store';
 
 export const store = new TodoStore();
 
@@ -63,6 +63,22 @@ async function readBodyOr413(req: IncomingMessage, res: ServerResponse): Promise
   return result.data;
 }
 
+const ALLOWED_PRIORITIES: ReadonlySet<Priority> = new Set(['low', 'medium', 'high']);
+
+function parsePriority(raw: string): Priority | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+  if (typeof parsed !== 'object' || parsed === null) return undefined;
+  const priority = (parsed as { priority?: unknown }).priority;
+  if (typeof priority !== 'string') return undefined;
+  if (!ALLOWED_PRIORITIES.has(priority as Priority)) return undefined;
+  return priority as Priority;
+}
+
 function parseTitle(raw: string): string | undefined {
   let parsed: unknown;
   try {
@@ -121,6 +137,16 @@ export const server = createServer(async (req, res) => {
   const toggle = /^\/todos\/(\d+)\/toggle$/.exec(url);
   if (toggle && method === 'POST') {
     const todo = store.toggle(Number(toggle[1]));
+    return todo ? send(res, 200, todo) : send(res, 404, { error: 'not found' });
+  }
+
+  const priority = /^\/todos\/(\d+)\/priority$/.exec(url);
+  if (priority && method === 'PATCH') {
+    const raw = await readBodyOr413(req, res);
+    if (raw === null) return;
+    const value = parsePriority(raw);
+    if (value === undefined) return send(res, 400, { error: 'invalid priority' });
+    const todo = store.setPriority(Number(priority[1]), value);
     return todo ? send(res, 200, todo) : send(res, 404, { error: 'not found' });
   }
 
